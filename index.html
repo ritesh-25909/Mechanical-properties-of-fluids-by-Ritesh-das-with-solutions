@@ -1,0 +1,725 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mechanical Properties of Fluids - Physics Notes</title>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Poppins:wght@300;400&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: url('https://images.unsplash.com/photo-1507413245164-6160d8298b31?ixlib=rb-4.0.3&auto=format&fit=crop&w=828&q=80') no-repeat center center fixed;
+            background-size: cover;
+            color: #f4f4f4;
+            line-height: 1.6;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 50, 0.7);
+            z-index: -1;
+        }
+
+        .container {
+            max-width: 100%;
+            width: 100%;
+            padding: 15px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: #1a1a40;
+            padding: 15px;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+
+        header h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8em;
+            color: #ffd700;
+            text-align: center;
+        }
+
+        nav {
+            margin-top: 10px;
+            text-align: center;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        nav a {
+            color: #f4f4f4;
+            text-decoration: none;
+            margin: 5px 10px;
+            font-size: 0.9em;
+            transition: color 0.3s;
+        }
+
+        nav a:hover {
+            color: #87ceeb;
+        }
+
+        section {
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            padding: 20px;
+            margin: 15px 0;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            position: relative;
+        }
+
+        section h2 {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6em;
+            color: #ffd700;
+            margin-bottom: 15px;
+        }
+
+        section h3 {
+            font-size: 1.3em;
+            color: #1a1a40;
+            margin-top: 15px;
+        }
+
+        section p, section li {
+            font-size: 0.95em;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .formula {
+            color: #87ceeb;
+            font-family: 'Poppins', monospace;
+            font-size: 1em;
+            background: #f0f8ff;
+            padding: 8px;
+            border-radius: 5px;
+            display: block;
+            margin: 10px 0;
+            overflow-x: auto;
+        }
+
+        .result {
+            color: #32cd32;
+            font-weight: bold;
+        }
+
+        .watermark {
+            position: absolute;
+            bottom: 10px;
+            right: 10px;
+            font-size: 0.7em;
+            color: rgba(0, 0, 0, 0.3);
+            font-family: 'Poppins', sans-serif;
+        }
+
+        img, svg {
+            max-width: 100%;
+            height: auto;
+            display: block;
+            margin: 15px auto;
+            border-radius: 5px;
+        }
+
+        .example {
+            background: #e6f3fa;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        footer {
+            background: #1a1a40;
+            padding: 20px;
+            text-align: center;
+            color: #f4f4f4;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        footer a {
+            display: flex;
+            align-items: center;
+            color: #f4f4f4;
+            text-decoration: none;
+            font-size: 0.9em;
+            margin: 0 10px;
+            transition: color 0.3s;
+        }
+
+        footer a:hover {
+            color: #87ceeb;
+        }
+
+        footer img {
+            width: 24px;
+            height: 24px;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+
+        @media (max-width: 576px) {
+            header h1 {
+                font-size: 1.5em;
+            }
+
+            nav a {
+                font-size: 0.8em;
+                margin: 5px;
+            }
+
+            section {
+                padding: 15px;
+            }
+
+            section h2 {
+                font-size: 1.4em;
+            }
+
+            section h3 {
+                font-size: 1.1em;
+            }
+
+            section p, section li {
+                font-size: 0.9em;
+            }
+
+            footer {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            footer a {
+                margin: 5px 0;
+            }
+        }
+        .custom-button {
+  display: inline-block;
+  background: linear-gradient(90deg, #00DBDE, #FC00FF);
+  color: black;
+  font-weight: bold;
+  padding: 12px 24px;
+  border-radius: 30px;
+  text-decoration: none;
+  margin: 10px;
+  font-family: 'Poppins', sans-serif;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.custom-button:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+}
+
+    </style>
+</head>
+<body>
+    <div class="overlay"></div>
+    <header>
+        <h1>Mechanical Properties of Fluids - Physics Notes</h1>
+        <nav>
+            <a href="#introduction">Introduction</a>
+            <a href="#fluids-at-rest">Fluids at Rest</a>
+            <a href="#pressure">Pressure</a>
+            <a href="#surface-tension">Surface Tension</a>
+            <a href="#fluids-in-motion">Fluids in Motion</a>
+            <a href="#viscosity">Viscosity</a>
+            <a href="#bernoulli">Bernoulli's Equation</a>
+            <a href="#exercises">Exercises</a>
+        </nav>
+    </header>
+    <div class="container">
+        <section id="introduction">
+            <h2>2.1 Introduction</h2>
+            <p>Fluids, encompassing both liquids and gases, are essential to our daily existence, facilitating processes from water supply systems to atmospheric dynamics. Unlike solids, which maintain a fixed shape and volume under external forces, fluids adapt by flowing and conforming to their containers. This adaptability stems from their molecular structure, where intermolecular forces are weaker than in solids, allowing molecules to move past one another with relative ease.</p>
+            <p>The study of fluids is divided into two primary domains:</p>
+            <ul>
+                <li><strong>Hydrostatics:</strong> Examines fluids at rest, focusing on properties like pressure and buoyancy.</li>
+                <li><strong>Hydrodynamics:</strong> Analyzes fluids in motion, exploring concepts such as flow types, viscosity, and energy conservation.</li>
+            </ul>
+            <p>Key questions to consider:</p>
+            <ol>
+                <li>How do fluids influence our daily activities (e.g., water flow in pipes, air pressure in tires)?</li>
+                <li>What causes the sensation of increased pressure when swimming underwater?</li>
+                <li>How does atmospheric pressure affect weather and human activities?</li>
+            </ol>
+            <p>This chapter delves into the mechanical properties of fluids, including pressure, surface tension, viscosity, and flow behavior, providing a comprehensive understanding of their behavior under various conditions.</p>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="fluids-at-rest">
+            <h2>2.2 Fluids at Rest</h2>
+            <p>Fluids at rest exert only normal stress, known as pressure, on surfaces they contact. This contrasts with solids, which resist both normal and shear stresses. In solids, shear stress can induce reversible deformations or require a threshold stress to initiate flow, as studied in elastic behavior in Class XI. Ideal fluids, however, cannot sustain shear stress and respond only to compressive forces.</p>
+            <p><strong>Normal Stress in Fluids:</strong></p>
+            <p>Consider a small surface of area \( dA \) within a fluid at rest (Fig. 2.3). The fluid exerts equal normal forces \( dF \) on both sides of the surface, ensuring no net acceleration. This balance is due to the isotropic nature of pressure in fluids, which acts equally in all directions.</p>
+            <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAATEAAAClCAMAAAADOzq7AAABoVBMVEWA////+/v///8AAAAAAP/k/Px3//9+//9g1NTTycmH//+N//9RoaF//Pyk/v7T/f3a1tbv6+tmy8v6///1///59fVeu7ty4+Pq5ubKxsZr1NT2///h3d0ATEwALy8AQkLf//82NTW4tLSUj48/Pj537e2Xk5MAHx8AEBAsKyufnJxeXV24/PwkSEgzZWU6dHS9urpyb2+u1tY6XV0OAACsqKgAGBjo8fFLSUmNf39Xrq5Eh4fO8vJ5d3cXFxdIkJDH4+PW4+N9dHR2pqZaeXlUT0+Gt7ePrKwAKSk9MDCbvLwoHx99z89KXl4APDwfFRUAAEUAAMkAALgAAC0gQEAAAJUAANgAgYG3y8utzMygqKiLxsZzh4ey5uZhlpYWc3NicnJEamonDAyDm5s/T098o6MSZ2c4n58oVlZPQ0NpfX1hmJi26uppX1+purodJyeS399JVFQxIiJvs7MzPDxHODiNi4BeXEwAADdXVjZtZ3gxbX1LlYsvXlMwYD5UppgTJ3cAAGoZMloXLUEAAIMBAh4AAJ4nTjcAALthwbMmS4SToxK3AAAU/ElEQVR4nO2di1/bRrbHrXPi7aLii4QtsECAkYwDNgYLLGwwBgyYZwlNSxLCm4Wl0ARImqTbe5vd3N7tZm/vX33PSH7bmIchgPHvkzqWNCONvp05c848HBvHAYnLKP8oV2ddAQ7yUqU/qlQ2DuKI7Q3sJRkSEBEVE03qw0rGrrjZFeu8CS91GRBw1DrB/vhf0Fehw367r3WDImL0vsNtLtkNgqKoarxtVVLVEIBiTACEDLtZZ1Q1AXSFfTfoqzBhJCAkgjwBjJjqEg1ZjtTRhYSyCqLxsq26ic020HsHQqAZRns80D671qf1rCu4gQN1Q9oQg6J1DOPmcfuskwM9oOGo0RbHhslNOF4wiaFnvk/HAX0GtCnjRSSsnx5WNTEpvtGzALpJbAvkbad7bQu/Ga4HkeuZFXyDDOdL8I3TFaptQnwaDcMHgQ1hSWz3WK1yIuaC5MCkSWw8tAR11VzHwJ0AkLyKLoPOiIW2ncc7vTtN2juyR7ijx/daOel0FIjEtosjY7b+GlVDA1mH6ZPdlB172dcKAUbMx4jtgFDNxDgJ1wW1w3W8N0wkiNiB03tSh40qTmgLxrRb36M6NhxT8J1JTKHTVMc0COnUZbxMEfP8ZSaEA5OvBKRWKaB8XNXEQD2KTpPNPppKyqFZkLec8tHOxgb4j7ZapUD0R3p3cEeje055q5UyaNFk8iRkgKyBMse4QCck7aGjH/cHlKPk3kJoCkLeqelqJmY5FdZn2kVInUi5GClXLPvVOnLrS9YZzkycfJm9VN3+2FUFxqAn91AfqGJMObo6sULHvprrVa5Yq8wcXPil4YykORFCzmF1iSy/JqW+g7x6sXeEuEdYcBaflzQLlLIW2WMdhu4pTnPvxXx+KW3ttVdZu5/qAlKHGeNvfcdedduZG19aySS0ugt3SDF9W7+9CjsBIjaG+FcwEGfBP4hPPBRwY6/xDuqegI7dDSJdThARgcXr9DFNkZKGqLYh7oHKsmIv4BsK4A+WgbKS/Qd5cBDDLH5qOGa3ve13vF6xOuYRg4m3HohO+IOg74hrDSdzdgTfnhEFqX+iu6HOJGaMhic/vLMbrLlhQ6jdLrRNYESIThCxcK825VzsBHQqbSaxyBMrGW5Koeoj9gPAhxmqHTjjnwJ1WsAXsRWnNoEeg52UF7G7lyjoHT90x7kwxtyQapV1bRPz1JINk9hPmyCOkfsPyOzhYOKJGXGyOrZefcTQLgUT+3YwFN8rIhafAf9Kq4pt4N8AcTUiUzTEIHkkjMt27i8zZnOziGFECUzgpoi9w7NOf08uMauOqU7ZHFSrIhGxtiEyRj7EQ7u2BUZ/BLGt3S6R/YEAts9GUrbJS3/vyIgxhqLzgBHrsPvJrlHWNuwlO4bzGWLBCL4ywR4hvmq97Xe8XpE/JokivZ0ociBJnCSBJDrphMh8DpG6UfMy+y7SKVG0nAo3peNEAHZNEiURqPapTcDOcOyOlItloTRiddWwlM9fMDQPJT4KR7ELklKvOX8omClybg5cFUYCFURJeZIUxVV1cErqfGLncMjUtsyUEpS8XjU6lxi4IxwzYmddz+kJlVSMlBs/Se5qQ2bjsgNhkI53sof0cfQNmxrxZ6fb0oNmVoyEmfDJjS7zbzYXl4qnANRt162+3/WLvAtZ34uAT4+7Qi+Bi0vD+l6rqOsvQT9uIAd1b5AR83n1WYiL4NukA5VdIRw+fSMSwJdxfQaGjwfIy3gj6cejEF443gS3rq8ChPSpaiSGM9qOr301MAhzYMTkg1XvhogLic643GHX3xpo1rEDGRuGNyG6St4ELlCMRKQfryZPVIygnlAH5fkBGUeHt2VsXV7yY+T4VQgTMsrhF1VHDIw2akBHmyChK+k5GtCntXjH6FAroE9LLixGIGkSmwD1R3lJ6KD3B63tABtYbN6/5qJWySLxDS3+PvLYbk6O08fR+v6e9mHEvweh6qtjYDxhxN4wYv4ktg5PqWooMUQoQqoqLCdSxAaIGOzuTNH30MGEC1nYKKvefjCJhWcpEyM2kSL2cmlBVSeqkxi1yi29bRbXeqbpZeshNLc2OS6iC6JTFGMPL8atVtnGAm4fG/fhOKQQ3UPAcG0+BpigC5QJX4n4miVrIGKdm8f9hndTQT9WIzHF57NDyLfGDHwdgOE7cYr+VqKkkbEyTk7YMgJ5QCNDLhyw1wdBG/CzOqayPL5VH9GjTCD5yPr7VsEfASMh+eiIpTwpMVZ7r5XrXaTW6qRjnezQa2rOTcW97FwcV5DRcj0yY7KZi9Xmjl0mSgJhtsqGIa6ky8SVX7C+5K9dsz4v+/SiDNdT/rOI3W5rguSSE8T3VgwhT7Oy6KhmRk9yZuvzpu6zkQsTOdUZi2Ge05quw0rY8iKizAFoCzmWKRPzVPq0iwq8OMOiLpDlhOgLMncZF5xuOQGiLEc4+g/cssz6FBBkWaQTMuuTJFkWnLIMLJUC0QFgCekgAUKE/kyOsAuV9kTUV0YEmVME1iHWtdJ961xKXQTiM/QQUaADoS7CCQIdAR19IWYw/y7oEbtd2uNjHPiAr9n01c4CLuGJjO83jztwJYJLi8w5VOjkFODc4rg537V/ut+5PAPLh/NtrqMB7UngcUQKL+HAT2/IrxxuEq1cFYmItR/+NLWP66CNJesBgz3Bw85d5/BpEhtUnN98/zY6aMfHY91UnmQw8WWQwU+9k7uRbju+dOuz8i4bIh6yT26ANqQeuAScEJWNXbeA5ALp01SuBvTISBVReGKfDIP2A4VqEH6dnFkZcCen/NugiPNv4JiI+XYjQneksrIxD9ZVt+KSFzkUxGQDvoHlhLvdPrwHk69CByDJsxvtDdggYcPRguib/lLE3sDbpVM7vvUmLWLuoQZcI/9G3W4lLmSTTqPRJDmC8+sUrDSgHcy4rc2l94A2YrwAukNyBt9Gk+v+V2RSUsT8LNdoZWUz58TlQVB6OPR2RlVy4DsVpd0+qYLxg/rCqYTfzTBiVKLw+07vj1/Gv2DEZJyz4wKnr8qDbG1kt0drt8/3h7ZbFZxRdqZW7KEfmRfdHtE67ClidURsjOqYhBMyjh4NBNZFfVUdSuhr72NCmIgZ7XZ5Rzr/+eWUIuZkxOycbk8TGw5yPbNETN53ahaxXu2v4F/7QnWM4lzQ9l1uDE+7ZKr34F7xKGPhmFuOUXcQDu9BPBzepMJIyeXwKhUdwlThhD7XcBR8I6CFxzaor6wLh8fddNCfUJcHd7+hvpJyVbpoyyK261S8bJ3ADIR7IaooHXYtjNOtaswpeTF2utrNiImLuF9hjb6wsh11prfOrPXLWwKSs/QjlSg3X+7f17UY0MZx+Y/JLVDGtcksRqmcxb3Xdc0lPRzdDWLFdbdkfYbs1cJ8edOteXmzjTr/ZMHE6oVnve4EMfAXDqKB6F8rcs5BS63gg5BhvaOR9q1AeJl5Yb/LX5fDT/GzICAk+XNmtSDE4ofMobTGlkb4L7Y+8NaJmWaSDelmhplMixldNHLtqRXFaZ6UTQ35LfNqbSFjZ8wNZGZS5p75ctaF4xQR8wbcKOfcKSnLE9neQDKXBmLvhQp868SiiL2IL6jgBj5+LZme3yJbhvWGLYsh/wKDLoMt7OPYypdhxBNKGvf6KcUm4rbdi2wfBhgHiKtCm515uh70a2yrgUT3XqCEHvLtkK33irH9e4NsqiIgDy8odGZLphiiY7Tdc4z910As3U3eoEDVTo7RdD9lXDvxW8TCUxANSNqsiqH4E254c/+1NLZqrhXC2QQbK473+NHjP4DlUWPF5Z9jY8Xtdn17goh1M2LxfTubJXxsV9HOQJh1bEHEUaJ7vM42WsnxmeMtSBOjTAN1lRODxeWxMdy8UWQgL2Ibmq0S4ng6myJGTmEAdLqiIrU/GXt6sDG1SrR7PUWM6iQR+/ANa4bUKrcomdpmF01iyIbXzTkdgpwmJnN0u57F8G6KGD3K2JK3XUrH6Fw9XkerBNx0u90VxhTnCAIz3I5FTJQTvsdWBGsScw/ZE6h6KdJWg6Nug60spZYaCbENs1lik7vkebOJhgPwH6y2e+rMVumjmIHMHgV/dGAS00WL2ICkyiliPy2AtiW3uUJtoyyTVDExNh134z4raI/JELE5LE4KzHl37WE8JLtGoVpS6t5HXJPRiwOTc53tgrmYdH5l8ZCiTH3MZxILxxL4HqdMI/i+e82Np0GqY2T5BYxQf4sr+MqsOlRfF1CW0FAxyloNWf7JmRB931LwtKNjFD2T7LkXKnIZYn5MRqNbNz15JgiK4BRYDeIEc0guIrQKLlAUcJujcvTBErGRORBaJUFg63DdiihQUlASLJW5NlCge9BBRHFSfhGECFtkI7BvbPBAottKHDsS2BJAUCQ33VrxTYNiZnGy517sVcsQM6aptMpNG/9MOJYNJrmcoDJvoV/u1BVkwru80WsuvRUhey6VNWeKK30IRj8UZDlfZYj1rLGCuRW3UuEY3J0V24176UxliJntGmQ/hiYqKNWd1lWaTzliZpgCSuf9GLGg9iBJX2B4pZx3YX3eD2IAws86ov6zcNPrSM9f1XkviIHwt28/PyI9/Uw+740+6nxiwtjdJwbKL88fpfXLf95ogS+w1voeABO+f5Sj5zeK7NbHLq5BIHz7KE/Pfr5BZPeRWBGOvz3PJ/bo2y9C7LyO+Vzn/wvNnAAUbqaTCqoYtcsC63+dJUsTAwiNld07CrK3J1DuweBGv3jjzMiLCCQLcPz8XSGxR5g35ALymHFt9tgiBpzaiahCGbHtgBjgyqRwI475bpYZ40WlKHhw/GkJYnkpZMQeQyheT3aVstrsTKFOxkOrK6NhlgKNMilUlmBRS9hvTnVJ9oxowYP/qwjYo89yXgq/WfhkJP9uCUG4Qhlsf2JqWmF3HP9zGY2bD20qk6K5j6UIdv3p5vTDnPmIggf/Wkzsu4Kime/X5yi4G+IVymBLiTFr4m1nim8yiTWfncLG99PLtJS5xzXIMdKOeJj/DD5W3Cp/ceQnCSL2NxcWrR7RYatAjacj5S7z9UM411g2Rf9N82JyjJwGC57ysYTlLyTWV8SrcmI2W7kKRE/tajov/83zYnIU/n9zFHkXTz8WFKVk0Sondm/19yIPtuUi2R4wsZaCSvb004Vq+wMmxjfnReJPsdDSldZDJrbSlIPs6T++Hjm9SLYHTOy0mW/+x7MUr1+oSfJ9/ReoZVliX13MBasarbBOnm/+yBzGfsuE8X3lnMuUMsS++rp8YFRtyIKpjpG3NWa7yIsge6DEHMEsphxi5E+fi+wBEiNX1nGYQymXmK0Lz/O4Hx6xLuzPA5ZPzNbSfk5P+PCINSEO5UWy+cRsLYflkT04YjwbwunPPVNA7DxkxcTOWJVZLcQc5vhTruNVSMzWwjzZMzuAImKioghsuVUhuLOIfXUpVfa216ERxO6VprPtGFP/Cm/rO+sGxcR62mVZfexSddKx/VxiX19G/K0j4/uGmgoGcYqJ8bFY8Mw+s4gYCDgAsOfRcKynJzx6DrHzrF+BPLfftvmi5laCWCMbjT+jXZawY4b5qzAaGhdolZck1nD7xIpVTGzEnBc4I3mJvhKMJy62xTrg006yyKqWGN9SOGruqDd7hzN6zFLE1kY58zeV2Y+QVj2x+vpYrL6+YOidZzNcZwxklGiVw34AacL3MFolm8oqNdvF8/Wx0jmKLb88S6C0ECOW+7JVSoyCJrb16BKzM4XE2Kw+04RWsGqvPLELbka6g8T4GF5wuDqls6KkorcvSwxCIZUUKfJ70zTvLjFbVzeWnVAtVIVxZZqYjLOiOLzOjXX29CyO5/1YgxRdXl6Au0uMj61cKv31EOPguMMD4rqEuKPrU850MzV3feJEfMh+d4lRLbtU6msixkGgz852wmKrxUnp8Xq9nSpwMBYHOEpVsrtJ7HK6NmLgHWA/YYpLgSO2a0QSFArpRbbtRgc4/qZqiPFEzPpWKTGZ7fkkYm+jH0xiClO1EXM0N3eNk/dGYvXsP8qq9KhD1otjCxFVF7LdlexYoTi+Z8xItcrkenUQ68KMmM97lZGtDLGliCj5o4BoT7fSjOXvJt9utdqIXWQuuKTS3oUeZrd5xWWIZQRiZ/bf8rnvxPjxNLHL9a85yvf5S/4zZXDHPdhLyZECdpmwKl/3P668nNKV7MpV7MERs9kqrGIPj5hVySpYDvXgiNn4yqrYPZwZqVjjla644y+lW599q1w8njE4e1FdYYbXcfWe5i6o6csv6mxc+TJL+KtHh3ihhfM1pdWIGHyoq5WvJJ5tdquvtcuLq2uI+YC3XYr7pJgZZ9TnnqpVuLJqbBoZb2zKTkLzDseVB5uqVc2x5rxq1Jy7ArxrfAWxRixfLawV5ixza84uZhsxjVrZTa0PUWbvmFORcoh1nZ63K/phylyP1VeKmDlyXjNjRWomLN1fZw+zxBxD/Svn7tJ4gKJm2b/Sn1PH0l8d3THeUYsyS2hknLcNWch4R9Onj380mQt4HUNseW4tYjpLQzHexrf8+79/e/ro82//87GLd3SftZ65JkvdMcen39M/APDdLy2n47ddojuvlX8+y9nK/v3fb7s8d178p/xfmPi+5oedo8bfC36S4181o19W/Erhz758/mhduOWC3T21pCz8s0Jij35lpx39jhqzXLX0WT9kxX/8XETsX8ySORBjNWYZtbAo/NDmcDhsn4qAPXrWQhesPQg1k2bJ2hO1MlJfXz/y92Jizz/ShfpKl8tUlfjm/vSwBV+ijv3ORs3MNVm1qZKM+K7+1A/yfSy2/Gk7VuOVJ77LGmPlS/SVZjxeiy7PEP/vIsP/6bbLdMfV8lsBsdNaB1lehXFlrXs8Tw4M/m8usMPbLtBdlwPrbX/8lq5mz/7ZFew/P9NDVhfzIcg/+7/fnj9/+u2vn6hJrtSQnaXxRr4r5XTxX7X88enPqR9MMGtZzZqV0CE2dteXmEsiZHzXhX4h84GpOX9Fd+4Mb7CvvTZfWSxz10B2+3ousea82fKaLPGHZ667aO7Ou1KTpRbEoZGukq3S+kcRamt7CtRV35VXi3JbJW8bCdaaZXnxfFdj3o+A8Xxtprec2D9FUbgOtqayasGasb+czJ6zZusvo5bacv7Lqu9yP8ZUk63lUr/3VZPN5qgNVtdUU0011VRTTTVVqP8Hc8n6swdNUzoAAAAASUVORK5CYII"  alt="Forces on surface of liquid"
+            <ul>
+                <li><strong>No Resistance to Deformation:</strong> Fluids flow under any applied shear stress, unlike solids.</li>
+                <li><strong>Viscosity in Real Fluids:</strong> Real fluids exhibit viscosity, offering slight resistance to shear, which becomes significant in motion.</li>
+                <li><strong>Pressure as a Scalar:</strong> Pressure is a scalar quantity, independent of direction, simplifying calculations in hydrostatics.</li>
+            </ul>
+            <p><strong>Real vs. Ideal Fluids:</strong></p>
+            <p>Ideal fluids are theoretical constructs with no viscosity, while real fluids, such as water or air, display viscous effects, influencing their behavior under stress. This distinction is crucial for understanding practical applications like hydraulic systems and atmospheric pressure variations.</p>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="pressure">
+            <h2>2.3 Pressure</h2>
+            <p>Pressure is defined as the force per unit area, mathematically expressed as:</p>
+            <p class="formula">\[ P = \frac{F}{A} \]</p>
+            <p><strong>Units:</strong> Pascal (Pa), where \( 1 \, \text{Pa} = 1 \, \text{N/m}^2 \). Other units include bar (\( 1 \, \text{bar} = 10^5 \, \text{Pa} \)) and hectopascal (\( 1 \, \text{hPa} = 100 \, \text{Pa} \)).</p>
+            <p><strong>Significance:</strong> Pressure is a fundamental property in fluids, replacing force and mass in solids due to fluids’ lack of definite shape and volume. It governs phenomena from hydraulic machinery to atmospheric effects.</p>
+            <h3>2.3.1 Pressure Due to a Liquid Column</h3>
+            <p>The pressure exerted by a liquid column depends on its height, density, and gravitational acceleration. Consider a cylindrical liquid column of height \( h \), density \( \rho \), and cross-sectional area \( A \).</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Weight of the Liquid:</strong> The mass of the liquid is \( m = \rho V = \rho A h \). The weight is \( F = mg = \rho A h g \).</li>
+                <li><strong>Pressure Calculation:</strong> Pressure is force per unit area:</li>
+                <p class="formula">\[ P = \frac{F}{A} = \frac{\rho A h g}{A} = \rho h g \]</p>
+                <li><strong>Conclusion:</strong> The pressure at depth \( h \) is independent of the container’s shape, relying solely on \( h \), \( \rho \), and \( g \).</li>
+            </ol>
+            <p class="formula">\[ P = h \rho g \]</p>
+            <img src="data:image/jpeg;base64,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" alt="Pressure Due to Liquid Column">
+            <div class="example">
+                <h3>Example 2.1: Pressure in Water</h3>
+                <p>Calculate the pressure at a depth of 6 m in water (\( \rho = 1000 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Identify given values: \( h = 6 \, \text{m} \), \( \rho = 1000 \, \text{kg/m}^3 \), \( g = 9.8 \, \text{m/s}^2 \).</li>
+                    <li>Apply the formula: \( P = h \rho g \).</li>
+                    <li>Calculate: \( P = 6 \times 1000 \times 9.8 = 58800 \, \text{N/m}^2 \).</li>
+                </ol>
+                <p class="result">\[ P = 5.88 \times 10^4 \, \text{Pa} \]</p>
+                <p>This is approximately 0.6 times atmospheric pressure.</p>
+            </div>
+            <h3>2.3.2 Atmospheric Pressure</h3>
+            <p>Atmospheric pressure results from the weight of the air column above a point. At sea level, it is defined as normal atmospheric pressure, approximately:</p>
+            <p class="formula">\[ P_0 = 1.013 \times 10^5 \, \text{Pa} = 760 \, \text{mm of Hg} = 760 \, \text{Torr} \]</p>
+            <p><strong>Theory:</strong> The atmosphere’s density decreases with altitude, reducing the height and weight of the air column. Beyond approximately 8 km, air density becomes negligible, significantly lowering pressure.</p>
+            <p><strong>Total Pressure at Depth:</strong></p>
+            <p class="formula">\[ P = P_0 + h \rho g \]</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Surface Pressure:</strong> At the liquid surface, pressure is \( P_0 \), the atmospheric pressure.</li>
+                <li><strong>Liquid Contribution:</strong> At depth \( h \), the liquid contributes additional pressure \( h \rho g \).</li>
+                <li><strong>Total Pressure:</strong> The absolute pressure is the sum of atmospheric and liquid pressures:</li>
+                <p class="formula">\[ P = P_0 + h \rho g \]</p>
+            </ol>
+            <h3>Gauge Pressure</h3>
+            <p>Gauge pressure is the pressure relative to atmospheric pressure:</p>
+            <p class="formula">\[ P_{\text{gauge}} = P - P_0 = h \rho g \]</p>
+            <p><strong>Applications:</strong> Gauge pressure is used in devices like pressure gauges and barometers, where atmospheric pressure is the reference.</p>
+            <div class="example">
+                <h3>Example 2.2: Pressure in Ocean</h3>
+                <p>Find the pressure 200 m below the ocean surface (\( \rho = 1060 \, \text{kg/m}^3 \), \( P_0 = 1.013 \times 10^5 \, \text{Pa} \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Calculate liquid pressure: \( h \rho g = 200 \times 1060 \times 9.8 = 2077600 \, \text{Pa} = 2.0776 \times 10^6 \, \text{Pa} \).</li>
+                    <li>Add atmospheric pressure: \( P = P_0 + h \rho g = 1.013 \times 10^5 + 2.0776 \times 10^6 = 2.1789 \times 10^6 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P = 21.789 \times 10^5 \, \text{Pa} \]</p>
+            </div>
+            <h3>Pascal’s Law</h3>
+            <p>Pascal’s Law states that pressure applied to an enclosed fluid is transmitted undiminished to all parts of the fluid and the container walls. This principle underlies hydraulic systems.</p>
+            <p><strong>Derivation for Hydraulic Lift:</strong></p>
+            <ol>
+                <li><strong>Input Pressure:</strong> A force \( F_1 \) on a piston of area \( A_1 \) creates pressure \( P = \frac{F_1}{A_1} \).</li>
+                <li><strong>Pressure Transmission:</strong> By Pascal’s Law, this pressure is transmitted to a larger piston of area \( A_2 \).</li>
+                <li><strong>Output Force:</strong> The force on the second piston is:</li>
+                <p class="formula">\[ F_2 = P A_2 = \frac{F_1}{A_1} \times A_2 = F_1 \left( \frac{A_2}{A_1} \right) \]</p>
+                <li><strong>Amplification:</strong> Since \( A_2 > A_1 \), \( F_2 > F_1 \), amplifying the force.</li>
+            </ol>
+            <p class="formula">\[ F_2 = F_1 \left( \frac{A_2}{A_1} \right) \]</p>
+            <div class="example">
+                <h3>Example 2.3: Hydraulic Lift</h3>
+                <p>A hydraulic lift has an input piston with area \( A_1 = 30 \, \text{cm}^2 = 0.003 \, \text{m}^2 \) and an output piston with area \( A_2 = 1500 \, \text{cm}^2 = 0.15 \, \text{m}^2 \). If a force of 25 N is applied to the input piston, calculate the output force.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Determine the area ratio: \( \frac{A_2}{A_1} = \frac{0.15}{0.003} = 50 \).</li>
+                    <li>Calculate output force: \( F_2 = F_1 \times \frac{A_2}{A_1} = 25 \times 50 = 1250 \, \text{N} \).</li>
+                </ol>
+                <p class="result">\[ F_2 = 1250 \, \text{N} \]</p>
+            </div>
+            <img src="d:\my self\animaion\childhood nashe\Screenshot 2025-08-07 182239.jpg" alt="Hydraulic Brake System">
+            <h3>Mercury Barometer</h3>
+            <p>A mercury barometer measures atmospheric pressure using a mercury column. The pressure at the base equals atmospheric pressure:</p>
+            <p class="formula">\[ P_0 = h \rho g \]</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Vacuum Above Mercury:</strong> Above the mercury column, there is a vacuum (\( P_A = 0 \)).</li>
+                <li><strong>Pressure at Base:</strong> At the base, pressure is atmospheric (\( P_B = P_0 \)).</li>
+                <li><strong>Pressure Difference:</strong> The mercury column of height \( h \) creates pressure:</li>
+                <p class="formula">\[ P_B = P_A + h \rho g \]</p>
+                <li><strong>Substitute:</strong> \( P_0 = 0 + h \rho g = h \rho g \).</li>
+            </ol>
+            <p><strong>Standard Value:</strong> \( P_{\text{atm}} = 76 \, \text{cm of Hg} = 760 \, \text{mm of Hg} = 1.013 \times 10^5 \, \text{Pa} \).</p>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="surface-tension">
+            <h2>2.4 Surface Tension</h2>
+            <p>Surface tension arises from cohesive forces between liquid molecules, causing the surface to behave like a stretched membrane. It is defined as the force per unit length acting tangentially along the surface or the work done per unit area to increase the surface area.</p>
+            <p class="formula">\[ T = \frac{F}{L} = \frac{\text{Work done}}{\Delta A} \]</p>
+            <p><strong>Theory:</strong> Surface tension explains phenomena like water droplets forming spheres, insects walking on water, and capillary action. It results from the imbalance of molecular forces at the liquid-air interface.</p>
+            <h3>2.4.1 Molecular Theory</h3>
+            <p><strong>Intermolecular Forces:</strong></p>
+            <ul>
+                <li><strong>Cohesive Forces:</strong> Attraction between molecules of the same substance (e.g., water molecules).</li>
+                <li><strong>Adhesive Forces:</strong> Attraction between molecules of different substances (e.g., water and glass).</li>
+            </ul>
+            <p><strong>Surface Molecules:</strong></p>
+            <ul>
+                <li><strong>Interior Molecule (A):</strong> Experiences balanced cohesive forces, resulting in zero net force.</li>
+                <li><strong>Surface Molecule (B or C):</strong> Experiences a net inward cohesive force due to fewer molecules above the surface, increasing potential energy.</li>
+            </ul>
+            <img src="data:image/jpeg;base64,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" alt="Molecular Forces in Liquid">
+            <h3>2.4.2 Surface Energy</h3>
+            <p>Surface energy is the excess potential energy of surface molecules. To increase the surface area, work must be done against cohesive forces, stored as surface energy.</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Force Due to Surface Tension:</strong> For a surface of length \( L \), the force is \( F = T L \).</li>
+                <li><strong>Work Done:</strong> To increase the area by \( dA = L \times dx \), work done is:</li>
+                <p class="formula">\[ W = F \times dx = T L \times dx = T dA \]</p>
+                <li><strong>Surface Tension:</strong> Surface tension is work per unit area:</li>
+                <p class="formula">\[ T = \frac{W}{dA} \]</p>
+            </ol>
+            <div class="example">
+                <h3>Example 2.4: Work Done in Soap Film</h3>
+                <p>A soap film expands from 2 cm × 2 cm to 3 cm × 3 cm (\( T = 3 \times 10^{-2} \, \text{N/m} \)). Calculate the work done.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Initial area: \( A_1 = 2 \times 2 = 4 \, \text{cm}^2 = 4 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Final area: \( A_2 = 3 \times 3 = 9 \, \text{cm}^2 = 9 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Area change: \( \Delta A = 9 \times 10^{-4} - 4 \times 10^{-4} = 5 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Work done (two surfaces): \( W = 2 T \Delta A = 2 \times 3 \times 10^{-2} \times 5 \times 10^{-4} = 3 \times 10^{-5} \, \text{J} \).</li>
+                </ol>
+                <p class="result">\[ W = 3 \times 10^{-5} \, \text{J} \]</p>
+            </div>
+            <h3>2.4.3 Angle of Contact</h3>
+            <p>The angle of contact \( \theta \) is the angle between the tangent to the liquid meniscus and the solid surface at the point of contact. It depends on the relative strengths of cohesive and adhesive forces.</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Forces at Interface:</strong> Consider surface tensions \( T_1 \) (liquid-solid), \( T_2 \) (solid-air), \( T_3 \) (liquid-air).</li>
+                <li><strong>Equilibrium Condition:</strong> For a liquid drop on a solid, the forces balance horizontally:</li>
+                <p class="formula">\[ T_2 = T_1 + T_3 \cos \theta \]</p>
+                <li><strong>Solve for \( \theta \):</strong></li>
+                <p class="formula">\[ \cos \theta = \frac{T_2 - T_1}{T_3} \]</p>
+                <li><strong>Cases:</strong></li>
+                <ul>
+                    <li>\( T_2 > T_1 \), \( \cos \theta > 0 \): Acute angle, concave meniscus (e.g., water-glass).</li>
+                    <li>\( T_2 < T_1 \), \( \cos \theta < 0 \): Obtuse angle, convex meniscus (e.g., mercury-glass).</li>
+                </ul>
+            </ol>
+            <img src="d:\my self\animaion\childhood nashe\Screenshot 2025-08-07 182906.jpg" alt="Angle of Contact">
+            <h3>2.4.4 Excess Pressure in a Liquid Drop</h3>
+            <p>The pressure inside a spherical liquid drop is greater than outside due to surface tension.</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Pressure Difference:</strong> Let \( P_i \) be the pressure inside and \( P_0 \) outside. Excess pressure is \( P_i - P_0 \).</li>
+                <li><strong>Increase in Radius:</strong> Suppose the radius increases from \( r \) to \( r + \Delta r \).</li>
+                <li><strong>Surface Area Change:</strong> Initial area \( A = 4 \pi r^2 \). New area \( A' = 4 \pi (r + \Delta r)^2 \approx 4 \pi (r^2 + 2 r \Delta r) \). Change: \( \Delta A = 8 \pi r \Delta r \).</li>
+                <li><strong>Work Done:</strong> Work against surface tension: \( W = T \Delta A = T \times 8 \pi r \Delta r \).</li>
+                <li><strong>Work by Pressure:</strong> Work due to pressure difference: \( W = (P_i - P_0) \times 4 \pi r^2 \Delta r \).</li>
+                <li><strong>Equate Work:</strong> \( (P_i - P_0) \times 4 \pi r^2 \Delta r = T \times 8 \pi r \Delta r \).</li>
+                <li><strong>Simplify:</strong> \( P_i - P_0 = \frac{2 T}{r} \).</li>
+            </ol>
+            <p class="formula">\[ P_i - P_0 = \frac{2 T}{r} \]</p>
+            <img src="data:image/png;base64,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" alt="Excess Pressure in Drop">
+            <h3>2.4.5 Capillary Action</h3>
+            <p>Capillary action is the rise or fall of a liquid in a narrow tube due to surface tension and the angle of contact.</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Meniscus Curvature:</strong> The meniscus forms a spherical cap with radius of curvature \( R \), related to tube radius \( r \) by \( R = \frac{r}{\cos \theta} \).</li>
+                <li><strong>Pressure Difference:</strong> Due to surface tension, the pressure just below the meniscus is lower than above by:</li>
+                <p class="formula">\[ \Delta P = \frac{2 T}{R} = \frac{2 T \cos \theta}{r} \]</p>
+                <li><strong>Liquid Column Pressure:</strong> The liquid rises to height \( h \), exerting pressure \( h \rho g \).</li>
+                <li><strong>Equilibrium:</strong> The pressure difference balances the liquid column:</li>
+                <p class="formula">\[ h \rho g = \frac{2 T \cos \theta}{r} \]</p>
+                <li><strong>Height:</strong></li>
+                <p class="formula">\[ h = \frac{2 T \cos \theta}{r \rho g} \]</p>
+            </ol>
+            <div class="example">
+                <h3>Example 2.5: Capillary Fall</h3>
+                <p>Mercury in a capillary tube (\( r = 5 \times 10^{-4} \, \text{m} \), \( h = -8 \times 10^{-5} \, \text{m} \), \( \rho = 13.6 \times 10^3 \, \text{kg/m}^3 \), \( T = 0.465 \, \text{N/m} \)). Find the angle of contact.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Rearrange the capillary formula: \( \cos \theta = \frac{h r \rho g}{2 T} \).</li>
+                    <li>Substitute: \( \cos \theta = \frac{-8 \times 10^{-5} \times 5 \times 10^{-4} \times 13.6 \times 10^3 \times 9.8}{2 \times 0.465} \).</li>
+                    <li>Calculate: \( \cos \theta = \frac{-5.3248 \times 10^{-4}}{0.93} = -0.5732 \).</li>
+                    <li>Find \( \theta \): \( \cos (\pi - \theta) = 0.5732 \), so \( \pi - \theta = \cos^{-1}(0.5732) \approx 55^\circ 2' \).</li>
+                    <li>Thus, \( \theta = 180^\circ - 55^\circ 2' = 124^\circ 58' \).</li>
+                </ol>
+                <p class="result">\[ \theta = 124^\circ 58' \]</p>
+            </div>
+            <img src="https://sciencenotes.org/wp-content/uploads/2022/02/Capillary-Action.png" alt="Capillary Action">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="fluids-in-motion">
+            <h2>2.5 Fluids in Motion</h2>
+            <p>Fluid flow is classified into two types based on the motion of particles:</p>
+            <ul>
+                <li><strong>Streamline Flow:</strong> Fluid particles follow smooth, parallel paths with constant velocity at each point. Streamlines do not intersect, indicating orderly motion.</li>
+                <li><strong>Turbulent Flow:</strong> Characterized by chaotic motion, with particles forming eddies and moving randomly, often at high velocities.</li>
+            </ul>
+            <p><strong>Theory:</strong> Streamline flow is preferred in applications like pipelines to minimize energy loss, while turbulent flow occurs in high-speed scenarios, such as stormy rivers or aircraft wakes. The transition between these flows depends on velocity, fluid properties, and geometry.</p>
+            <img src="data:image/jpeg;base64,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" alt="Streamline vs Turbulent Flow">
+            <h3>2.6 Critical Velocity and Reynolds Number</h3>
+            <p>The critical velocity determines the transition from streamline to turbulent flow. The Reynolds number (\( Re \)) quantifies this:</p>
+            <p class="formula">\[ Re = \frac{\rho v D}{\eta} \]</p>
+            <p><strong>Explanation:</strong></p>
+            <ul>
+                <li>\( \rho \): Fluid density (\( \text{kg/m}^3 \)).</li>
+                <li>\( v \): Average velocity (\( \text{m/s} \)).</li>
+                <li>\( D \): Characteristic length (e.g., pipe diameter, \( \text{m} \)).</li>
+                <li>\( \eta \): Dynamic viscosity (\( \text{Ns/m}^2 \)).</li>
+            </ul>
+            <p><strong>Interpretation:</strong></p>
+            <ul>
+                <li>\( Re < 2000 \): Streamline flow.</li>
+                <li>\( Re > 4000 \): Turbulent flow.</li>
+                <li>\( 2000 < Re < 4000 \): Transitional flow.</li>
+            </ul>
+            <p><strong>Derivation Insight:</strong> \( Re \) represents the ratio of inertial forces (\( \rho v^2 \)) to viscous forces (\( \eta v / D \)). High inertial forces favor turbulence, while high viscous forces promote streamline flow.</p>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="viscosity">
+            <h2>2.7 Viscosity</h2>
+            <p>Viscosity is the internal friction in a fluid, resisting relative motion between adjacent layers. It arises from molecular interactions: cohesive forces in liquids and molecular collisions in gases.</p>
+            <p><strong>Viscous Force:</strong></p>
+            <p class="formula">\[ F = \eta A \frac{dv}{dx} \]</p>
+            <p><strong>Explanation:</strong></p>
+            <ul>
+                <li>\( \eta \): Coefficient of viscosity.</li>
+                <li>\( A \): Area of the layer.</li>
+                <li>\( \frac{dv}{dx} \): Velocity gradient perpendicular to the flow.</li>
+            </ul>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Layer Interaction:</strong> Consider two fluid layers separated by distance \( dx \), moving with velocities differing by \( dv \).</li>
+                <li><strong>Velocity Gradient:</strong> The rate of change of velocity is \( \frac{dv}{dx} \).</li>
+                <li><strong>Force Proportionality:</strong> The viscous force is proportional to the area \( A \) and velocity gradient:</li>
+                <p class="formula">\[ F \propto A \frac{dv}{dx} \]</p>
+                <li><strong>Viscosity Coefficient:</strong> Introduce \( \eta \): \( F = \eta A \frac{dv}{dx} \).</li>
+            </ol>
+            <h3>2.7.1 Terminal Velocity</h3>
+            <p>A sphere falling through a viscous fluid reaches terminal velocity when the net force is zero.</p>
+            <p><strong>Forces:</strong></p>
+            <ul>
+                <li><strong>Gravitational Force:</strong> \( F_g = mg \).</li>
+                <li><strong>Viscous Force:</strong> \( F_v = 6 \pi \eta r v \).</li>
+                <li><strong>Buoyant Force:</strong> \( F_u = \rho_{\text{fluid}} V g \).</li>
+            </ul>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Net Force:</strong> \( F_{\text{net}} = F_g - (F_v + F_u) \).</li>
+                <li><strong>Terminal Velocity:</strong> At terminal velocity \( v_t \), \( F_{\text{net}} = 0 \):</li>
+                <p class="formula">\[ mg = 6 \pi \eta r v_t + \rho_{\text{fluid}} V g \]</p>
+                <li><strong>Volume of Sphere:</strong> \( V = \frac{4}{3} \pi r^3 \), so \( m = \rho_{\text{sphere}} \times \frac{4}{3} \pi r^3 \).</li>
+                <li><strong>Solve for \( v_t \):</strong></li>
+                <p class="formula">\[ v_t = \frac{2 r^2 g (\rho_{\text{sphere}} - \rho_{\text{fluid}})}{9 \eta} \]</p>
+            </ol>
+            <div class="example">
+                <h3>Example 2.6: Viscous Force</h3>
+                <p>A sphere (\( r = 0.3 \, \text{mm} = 0.3 \times 10^{-3} \, \text{m} \), \( v = 2 \, \text{m/s} \), \( \eta = 0.833 \, \text{Ns/m}^2 \)) moves through a fluid. Find the viscous force.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Use Stokes’ Law: \( F = 6 \pi \eta r v \).</li>
+                    <li>Substitute: \( F = 6 \times 3.142 \times 0.833 \times 0.3 \times 10^{-3} \times 2 \).</li>
+                    <li>Calculate: \( F = 9.422 \times 10^{-3} \, \text{N} \).</li>
+                </ol>
+                <p class="result">\[ F = 9.422 \times 10^{-3} \, \text{N} \]</p>
+            </div>
+            <img src="data:image/jpeg;base64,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" alt="Viscous Drag">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="bernoulli">
+            <h2>2.9 Bernoulli’s Equation</h2>
+            <p>Bernoulli’s Equation expresses the conservation of mechanical energy in a flowing fluid, balancing pressure, kinetic, and potential energies per unit volume.</p>
+            <p class="formula">\[ P + \frac{1}{2} \rho v^2 + \rho g h = \text{constant} \]</p>
+            <p><strong>Theory:</strong> For an incompressible, non-viscous fluid in streamline flow, the total energy remains constant along a streamline. This principle explains phenomena like lift in aerodynamics and pressure drops in constricted pipes.</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Consider a Fluid Element:</strong> A fluid element moves from section 1 (area \( A_1 \), velocity \( v_1 \), pressure \( P_1 \), height \( h_1 \)) to section 2 (area \( A_2 \), velocity \( v_2 \), pressure \( P_2 \), height \( h_2 \)).</li>
+                <li><strong>Work Done:</strong> Work by pressure at section 1: \( W_1 = P_1 A_1 d_1 \). Work against pressure at section 2: \( W_2 = -P_2 A_2 d_2 \). Net work: \( W = (P_1 - P_2) dV \), where \( dV = A_1 d_1 = A_2 d_2 \).</li>
+                <li><strong>Change in Kinetic Energy:</strong> Initial K.E.: \( \frac{1}{2} \rho dV v_1^2 \). Final K.E.: \( \frac{1}{2} \rho dV v_2^2 \). Change: \( \Delta K.E. = \frac{1}{2} \rho dV (v_2^2 - v_1^2) \).</li>
+                <li><strong>Change in Potential Energy:</strong> Change: \( \Delta P.E. = \rho dV g (h_2 - h_1) \).</li>
+                <li><strong>Work-Energy Principle:</strong> \( W = \Delta K.E. + \Delta P.E. \):</li>
+                <p class="formula">\[ (P_1 - P_2) dV = \frac{1}{2} \rho dV (v_2^2 - v_1^2) + \rho dV g (h_2 - h_1) \]</p>
+                <li><strong>Simplify:</strong> Divide by \( dV \):</li>
+                <p class="formula">\[ P_1 + \frac{1}{2} \rho v_1^2 + \rho g h_1 = P_2 + \frac{1}{2} \rho v_2^2 + \rho g h_2 \]</p>
+            </ol>
+            <div class="example">
+                <h3>Example 2.7: Bernoulli’s Application</h3>
+                <p>A horizontal pipe has velocities \( v_1 = 5 \, \text{m/s} \), \( v_2 = 10 \, \text{m/s} \), and fluid density \( \rho = 1000 \, \text{kg/m}^3 \). Find the pressure difference.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Since the pipe is horizontal, \( h_1 = h_2 \), so \( \rho g (h_2 - h_1) = 0 \).</li>
+                    <li>Use Bernoulli’s Equation: \( P_1 + \frac{1}{2} \rho v_1^2 = P_2 + \frac{1}{2} \rho v_2^2 \).</li>
+                    <li>Rearrange: \( P_1 - P_2 = \frac{1}{2} \rho (v_2^2 - v_1^2) \).</li>
+                    <li>Substitute: \( P_1 - P_2 = \frac{1}{2} \times 1000 \times (10^2 - 5^2) = 500 \times 75 = 37500 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P_1 - P_2 = 3.75 \times 10^4 \, \text{Pa} \]</p>
+            </div>
+            <h3>2.9.1 Equation of Continuity</h3>
+            <p>For an incompressible fluid, the mass flow rate is constant, leading to the equation of continuity.</p>
+            <p class="formula">\[ A_1 v_1 = A_2 v_2 \]</p>
+            <p><strong>Derivation:</strong></p>
+            <ol>
+                <li><strong>Mass Flow Rate:</strong> Mass entering section 1 per unit time: \( \rho A_1 v_1 \).</li>
+                <li><strong>Conservation of Mass:</strong> Mass leaving section 2 equals mass entering section 1: \( \rho A_1 v_1 = \rho A_2 v_2 \).</li>
+                <li><strong>Incompressible Fluid:</strong> Since \( \rho \) is constant, cancel \( \rho \):</li>
+                <p class="formula">\[ A_1 v_1 = A_2 v_2 \]</p>
+            </ol>
+            <div class="example">
+                <h3>Example 2.8: Continuity</h3>
+                <p>A pipe has areas \( A_1 = 2 \times 10^{-4} \, \text{m}^2 \), \( A_2 = 40 \times 10^{-6} \, \text{m}^2 \), and velocity \( v_1 = 2 \times 10^{-2} \, \text{m/s} \). Find \( v_2 \).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Use continuity: \( A_1 v_1 = A_2 v_2 \).</li>
+                    <li>Solve: \( v_2 = \frac{A_1 v_1}{A_2} = \frac{2 \times 10^{-4} \times 2 \times 10^{-2}}{40 \times 10^{-6}} = 0.1 \, \text{m/s} \).</li>
+                </ol>
+                <p class="result">\[ v_2 = 0.1 \, \text{m/s} \]</p>
+            </div>
+            <h3>Applications</h3>
+            <p><strong>Speed of Efflux:</strong> For a tank with a hole at depth \( h \), the velocity of efflux is:</p>
+            <p class="formula">\[ v = \sqrt{2 g h} \]</p>
+            <p><strong>Venturi Meter:</strong> Measures flow rate using pressure differences in a constricted pipe.</p>
+            <img src="data:image/jpeg;base64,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" alt="Efflux of Fluid">
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+
+        <section id="exercises">
+            <h2>Exercises</h2>
+            <h3>Conceptual Questions</h3>
+            <ol>
+                <li><strong>Pressure in Narrow Pipe:</strong> Why does pressure decrease when a liquid flows through a constriction? <span class="result">Due to Bernoulli’s principle, increased velocity reduces pressure.</span></li>
+                <li><strong>Capillary Action:</strong> Explain the rise or fall of liquid in a capillary tube. <span class="result">Caused by surface tension and angle of contact, with concave meniscus causing rise and convex causing fall.</span></li>
+                <li><strong>Streamline vs. Turbulent Flow:</strong> Why is streamline flow preferred in pipelines? <span class="result">It minimizes energy loss and ensures efficient transport.</span></li>
+            </ol>
+            <h3>Numerical Problems</h3>
+            <div class="example">
+                <h3>Problem 10: Ocean Pressure</h3>
+                <p>Calculate the pressure 200 m below the ocean surface (\( \rho = 1060 \, \text{kg/m}^3 \), \( P_0 = 1.013 \times 10^5 \, \text{Pa} \), \( g = 9.8 \, \text{m/s}^2 \)).</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Liquid pressure: \( h \rho g = 200 \times 1060 \times 9.8 = 2.0776 \times 10^6 \, \text{Pa} \).</li>
+                    <li>Total pressure: \( P = 1.013 \times 10^5 + 2.0776 \times 10^6 = 2.1789 \times 10^6 \, \text{Pa} \).</li>
+                </ol>
+                <p class="result">\[ P = 21.789 \times 10^5 \, \text{Pa} \]</p>
+            </div>
+            <div class="example">
+                <h3>Problem 23: Work in Soap Film</h3>
+                <p>A soap film expands from 2 cm × 2 cm to 3 cm × 3 cm (\( T = 3 \times 10^{-2} \, \text{N/m} \)). Calculate the work done.</p>
+                <p><strong>Solution:</strong></p>
+                <ol>
+                    <li>Area change: \( \Delta A = (9 \times 10^{-4} - 4 \times 10^{-4}) = 5 \times 10^{-4} \, \text{m}^2 \).</li>
+                    <li>Work done: \( W = 2 T \Delta A = 2 \times 3 \times 10^{-2} \times 5 \times 10^{-4} = 3 \times 10^{-5} \, \text{J} \).</li>
+                </ol>
+                <p class="result">\[ W = 3 \times 10^{-5} \, \text{J} \]</p>
+            </div>
+            <div class="watermark">Ritesh_Das_Notes</div>
+        </section>
+    </div>
+    <div style="text-align: center; margin: 40px 0;">
+  <a href="https://ritesh-25909.github.io/Numericals-by-Ritesh-Das/" target="_blank" style="
+      display: inline-block;
+      background: linear-gradient(135deg, #00c9ff, #92fe9d);
+      color: #000;
+      font-size: 1.3rem;
+      font-weight: 600;
+      padding: 15px 30px;
+      border-radius: 50px;
+      text-decoration: none;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      transition: all 0.3s ease;
+      font-family: 'Poppins', sans-serif;
+  ">
+    Click Me For Numericals
+  </a>
+</div>
+<div style="text-align: center; margin-top: 20px;">
+  <a href="https://ritesh-25909.github.io/Ritesh-solution/" target="_blank" class="custom-button">Summary</a>
+  <a href="https://ritesh-25909.github.io/MCQ-FLASHCARDS-by-Ritesh-das/" target="_blank" class="custom-button">Flashcards MCQ</a>
+  <a href="https://ritesh-25909.github.io/Hard-numericals-By-Ritesh_das/" target="_blank" class="custom-button">Hard_Numericals with solutions</a>
+  <a href="https://ritesh-25909.github.io/Short-numerical-solutions/" target="_blank" class="custom-button">Short_Numericals</a>
+</div>
+
+    <footer>
+        <a href="https://www.instagram.com/scie.nceanimator?utm_source=ig_web_button_share_sheet&igsh=MTllNWU1bmtydTJ3MQ==">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a5/Instagram_icon.png/2048px-Instagram_icon.png" alt="Instagram Logo"> Instagram
+        </a>
+        <a href="https://whatsapp.com/channel/0029Vb5vGJp59PwYUO6GIn3G">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6b/WhatsApp.svg/2048px-WhatsApp.svg.png" alt="WhatsApp Logo"> WhatsApp
+        </a>
+        <a href="https://youtube.com/@meme__1004?si=IIrX5mtiv8hwpaTt">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/0/09/YouTube_full-color_icon_%282017%29.svg/2560px-YouTube_full-color_icon_%282017%29.svg.png" alt="YouTube Logo"> YouTube
+        </a>
+    </footer>
+</body>
+</html>
